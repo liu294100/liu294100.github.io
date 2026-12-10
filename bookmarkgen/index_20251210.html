@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能书签管理器</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .search-container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .search-box {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 15px 50px 15px 20px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+            font-size: 18px;
+        }
+
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .filter-label {
+            font-weight: 600;
+            color: #555;
+            margin-right: 10px;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: 2px solid #e1e5e9;
+            background: white;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .filter-btn:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+            color: white;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .bookmarks-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .bookmark-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            border: 1px solid #f0f0f0;
+        }
+
+        .bookmark-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .bookmark-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .bookmark-icon {
+            width: 24px;
+            height: 24px;
+            margin-right: 12px;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .bookmark-icon.default {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .bookmark-title {
+            font-weight: 600;
+            color: #333;
+            text-decoration: none;
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .bookmark-title:hover {
+            color: #667eea;
+        }
+
+        .bookmark-url {
+            color: #666;
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .bookmark-category {
+            display: inline-block;
+            background: #f0f4ff;
+            color: #667eea;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 60px 20px;
+            color: white;
+        }
+
+        .no-results-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .no-results h3 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+
+        .no-results p {
+            opacity: 0.8;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px 20px;
+            color: white;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .search-container {
+                padding: 20px;
+            }
+
+            .filters {
+                justify-content: center;
+            }
+
+            .filter-label {
+                width: 100%;
+                text-align: center;
+                margin-bottom: 10px;
+            }
+
+            .stats {
+                gap: 20px;
+            }
+
+            .stat-number {
+                font-size: 1.5rem;
+            }
+
+            .bookmarks-grid {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+
+            .bookmark-card {
+                padding: 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .search-input {
+                padding: 12px 40px 12px 15px;
+                font-size: 14px;
+            }
+
+            .filter-btn {
+                padding: 6px 12px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 智能书签管理器</h1>
+            <p>轻松管理和搜索您的所有书签</p>
+        </div>
+
+        <div class="search-container">
+            <div class="search-box">
+                <input type="text" class="search-input" placeholder="搜索书签标题或网址..." id="searchInput">
+                <span class="search-icon">🔍</span>
+            </div>
+            
+            <div class="filters">
+                <span class="filter-label">分类筛选：</span>
+                <button class="filter-btn active" data-category="all">全部</button>
+                <!-- 分类按钮将通过JavaScript动态生成 -->
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <span class="stat-number" id="totalBookmarks">0</span>
+                <span class="stat-label">总书签</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number" id="totalCategories">0</span>
+                <span class="stat-label">分类数</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number" id="filteredCount">0</span>
+                <span class="stat-label">当前显示</span>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="loading-spinner"></div>
+            <h3>正在加载书签...</h3>
+        </div>
+
+        <div class="bookmarks-grid" id="bookmarksGrid" style="display: none;"></div>
+
+        <div class="no-results" id="noResults" style="display: none;">
+            <div class="no-results-icon">🔍</div>
+            <h3>未找到匹配的书签</h3>
+            <p>尝试使用不同的关键词或选择其他分类</p>
+        </div>
+    </div>
+
+    <script>
+        class BookmarkManager {
+            constructor() {
+                this.bookmarks = [];
+                this.filteredBookmarks = [];
+                this.currentCategory = 'all';
+                this.searchTerm = '';
+                
+                this.init();
+            }
+
+            async init() {
+                await this.loadBookmarks();
+                this.setupEventListeners();
+                this.renderBookmarks();
+                this.updateStats();
+            }
+
+            async loadBookmarks() {
+                try {
+                    const response = await fetch('bookmarkgen/bookmarks_data.json');
+                    const data = await response.json();
+                    this.bookmarks = data.bookmarks;
+                    this.filteredBookmarks = [...this.bookmarks];
+                    
+                    // 生成动态分类筛选按钮
+                    this.generateCategoryFilters();
+                    
+                    // 隐藏加载状态
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('bookmarksGrid').style.display = 'grid';
+                } catch (error) {
+                    console.error('加载书签数据失败:', error);
+                    document.getElementById('loading').innerHTML = '<h3>加载失败，请刷新页面重试</h3>';
+                }
+            }
+
+            generateCategoryFilters() {
+                // 获取所有分类并统计数量
+                const categoryStats = {};
+                this.bookmarks.forEach(bookmark => {
+                    const category = bookmark.smart_category;
+                    categoryStats[category] = (categoryStats[category] || 0) + 1;
+                });
+
+                // 按书签数量排序分类
+                const sortedCategories = Object.entries(categoryStats)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([category, count]) => ({ category, count }));
+
+                // 生成筛选按钮
+                const filtersContainer = document.querySelector('.filters');
+                const existingButtons = filtersContainer.querySelectorAll('.filter-btn:not([data-category="all"])');
+                existingButtons.forEach(btn => btn.remove());
+
+                sortedCategories.forEach(({ category, count }) => {
+                    const button = document.createElement('button');
+                    button.className = 'filter-btn';
+                    button.dataset.category = category;
+                    button.textContent = `${category} (${count})`;
+                    filtersContainer.appendChild(button);
+                });
+
+                // 重新绑定事件监听器
+                this.setupCategoryFilters();
+            }
+
+            setupCategoryFilters() {
+                const filterBtns = document.querySelectorAll('.filter-btn');
+                filterBtns.forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        // 更新按钮状态
+                        filterBtns.forEach(b => b.classList.remove('active'));
+                        e.target.classList.add('active');
+                        
+                        this.currentCategory = e.target.dataset.category;
+                        this.filterBookmarks();
+                    });
+                });
+            }
+
+            setupEventListeners() {
+                // 搜索输入
+                const searchInput = document.getElementById('searchInput');
+                searchInput.addEventListener('input', (e) => {
+                    this.searchTerm = e.target.value.toLowerCase();
+                    this.filterBookmarks();
+                });
+                
+                // 分类筛选事件监听器将在generateCategoryFilters中设置
+            }
+
+            filterBookmarks() {
+                this.filteredBookmarks = this.bookmarks.filter(bookmark => {
+                    // 分类筛选
+                    const categoryMatch = this.currentCategory === 'all' || 
+                                        bookmark.smart_category === this.currentCategory;
+                    
+                    // 搜索筛选
+                    const searchMatch = !this.searchTerm || 
+                                      bookmark.title.toLowerCase().includes(this.searchTerm) ||
+                                      bookmark.url.toLowerCase().includes(this.searchTerm) ||
+                                      bookmark.domain.toLowerCase().includes(this.searchTerm);
+                    
+                    return categoryMatch && searchMatch;
+                });
+
+                this.renderBookmarks();
+                this.updateStats();
+            }
+
+            renderBookmarks() {
+                const grid = document.getElementById('bookmarksGrid');
+                const noResults = document.getElementById('noResults');
+
+                if (this.filteredBookmarks.length === 0) {
+                    grid.style.display = 'none';
+                    noResults.style.display = 'block';
+                    return;
+                }
+
+                grid.style.display = 'grid';
+                noResults.style.display = 'none';
+
+                grid.innerHTML = this.filteredBookmarks.map(bookmark => {
+                    const iconHtml = bookmark.icon ? 
+                        `<img src="${bookmark.icon}" alt="" class="bookmark-icon" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                         <div class="bookmark-icon default" style="display: none;">${bookmark.title.charAt(0).toUpperCase()}</div>` :
+                        `<div class="bookmark-icon default">${bookmark.title.charAt(0).toUpperCase()}</div>`;
+
+                    return `
+                        <div class="bookmark-card">
+                            <div class="bookmark-header">
+                                ${iconHtml}
+                                <a href="${bookmark.url}" target="_blank" class="bookmark-title" title="${bookmark.title}">
+                                    ${bookmark.title}
+                                </a>
+                            </div>
+                            <div class="bookmark-url" title="${bookmark.url}">${bookmark.domain}</div>
+                            <span class="bookmark-category">${bookmark.smart_category}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            updateStats() {
+                document.getElementById('totalBookmarks').textContent = this.bookmarks.length;
+                document.getElementById('filteredCount').textContent = this.filteredBookmarks.length;
+                
+                // 计算分类数
+                const categories = new Set(this.bookmarks.map(b => b.smart_category));
+                document.getElementById('totalCategories').textContent = categories.size;
+            }
+        }
+
+        // 初始化书签管理器
+        document.addEventListener('DOMContentLoaded', () => {
+            new BookmarkManager();
+        });
+    </script>
+</body>
+</html>
